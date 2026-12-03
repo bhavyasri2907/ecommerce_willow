@@ -1,5 +1,7 @@
 package com.willow.service;
 
+import com.willow.catalog.CatalogConfig;
+import com.willow.catalog.CatalogTaxonomy;
 import com.willow.dto.response.AnalyticsDto;
 import com.willow.dto.response.AnalyticsDto.*;
 import com.willow.entity.*;
@@ -74,20 +76,24 @@ public class AnalyticsService {
     }
 
     private static List<CategoryStat> byCategory(List<Order> orders) {
-        Map<ProductType, BigDecimal> revenue = new EnumMap<>(ProductType.class);
-        Map<ProductType, Long> units = new EnumMap<>(ProductType.class);
+        Map<String, BigDecimal> revenue = new HashMap<>();
+        Map<String, Long> units = new HashMap<>();
         for (Order o : orders) {
             for (OrderItem i : o.getItems()) {
-                ProductType t = i.getProduct().getType();
+                String t = i.getProduct().getType();
                 revenue.merge(t, i.getLineTotal(), BigDecimal::add);
                 units.merge(t, (long) i.getQuantity(), Long::sum);
             }
         }
-        return Arrays.stream(ProductType.values())
-                .map(t -> new CategoryStat(t.name(), t.getLabel(),
-                        revenue.getOrDefault(t, BigDecimal.ZERO), units.getOrDefault(t, 0L)))
+        return CatalogTaxonomy.config().groups().values().stream()
+                .map(g -> new CategoryStat(g.code(), g.label(),
+                        revenue.getOrDefault(g.code(), BigDecimal.ZERO), units.getOrDefault(g.code(), 0L)))
                 .sorted(Comparator.comparing(CategoryStat::revenue).reversed())
                 .toList();
+    }
+
+    private static String groupLabel(String code) {
+        return CatalogTaxonomy.config().group(code).map(CatalogConfig.Group::label).orElse(code);
     }
 
     private static List<TopProduct> topProducts(List<Order> orders) {
@@ -107,7 +113,7 @@ public class AnalyticsService {
                 .limit(5)
                 .map(e -> {
                     Product p = products.get(e.getKey());
-                    return new TopProduct(p.getId(), p.getName(), p.getType().getLabel(), p.getHex(),
+                    return new TopProduct(p.getId(), p.getName(), groupLabel(p.getType()), p.getHex(),
                             p.getImageUrl(), units.get(p.getId()), e.getValue());
                 })
                 .toList();

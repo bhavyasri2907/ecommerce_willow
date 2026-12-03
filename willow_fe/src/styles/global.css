@@ -1,4 +1,5 @@
 @import './variables.css';
+@import './collection.css';
 
 * {
   box-sizing: border-box;
@@ -1141,10 +1142,6 @@ main {
   margin: 8px 0 28px;
 }
 
-.category-page-filters {
-  margin-bottom: 36px;
-}
-
 /* Category Controls (item count & sort) */
 .category-controls-bar {
   display: flex;
@@ -1164,9 +1161,6 @@ main {
 
 @media (max-width: 600px) {
   .category-page-title { font-size: 26px; margin-bottom: 20px; }
-  .category-page-filters { gap: 12px; }
-  .category-page-filters .category-pill-btn { width: 68px; }
-  .category-page-filters .category-circle-icon { width: 58px; height: 58px; }
 }
 
 .sort-dropdown-wrapper {
@@ -1450,5 +1444,107 @@ main {
   .footer-bottom-bar {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* ---------- Men / Women menu panel (categories & subcategories) ---------- */
+.willow-navbar {
+  position: relative;
+}
+
+/* The panel is positioned against its own menu item, so it opens right under it. */
+.nav-item-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.mega-menu {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: -24px;
+  z-index: 60;
+  width: min(660px, calc(100vw - 48px));
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(44, 24, 30, 0.16);
+  padding: 20px 24px 22px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+}
+
+/* Invisible bridge over the gap between the menu item and the panel, so moving the
+   pointer down doesn't close it. */
+.mega-menu::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -16px;
+  height: 16px;
+}
+
+.nav-item-wrap.has-mega:hover .mega-menu,
+.nav-item-wrap.has-mega:focus-within .mega-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+/* Categories flow down three columns, each kept whole. */
+.mega-menu__cols {
+  column-count: 3;
+  column-gap: 28px;
+}
+
+.mega-menu__col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  break-inside: avoid;
+  margin-bottom: 18px;
+}
+
+.mega-menu__heading {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8C2D42;
+  margin-bottom: 2px;
+}
+
+.mega-menu__heading--muted {
+  color: #9A8A90;
+}
+
+.mega-menu__link {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--nav-text);
+  opacity: 0.85;
+}
+
+a.mega-menu__heading:hover,
+.mega-menu__link:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 1080px) {
+  .mega-menu__cols {
+    column-count: 2;
+  }
+}
+
+@media (max-width: 900px) {
+  .mega-menu {
+    display: none;
   }
 }

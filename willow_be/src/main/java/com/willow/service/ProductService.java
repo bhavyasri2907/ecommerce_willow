@@ -4,7 +4,6 @@ import com.willow.dto.response.ProductDto;
 import com.willow.dto.response.RatingStats;
 import com.willow.entity.Product;
 import com.willow.entity.ProductStatus;
-import com.willow.entity.ProductType;
 import com.willow.exception.NotFoundException;
 import com.willow.repository.ProductRepository;
 import com.willow.repository.ReviewRepository;
@@ -33,10 +32,10 @@ public class ProductService {
      * @param storeId limit to one seller's store; null for the whole marketplace
      */
     @Transactional(readOnly = true)
-    public List<ProductDto> findAll(ProductType type, Long storeId) {
+    public List<ProductDto> findAll(String type, Long storeId) {
         List<Product> products = ((type == null)
                 ? productRepository.findByStatus(ProductStatus.LIVE)
-                : productRepository.findByTypeAndStatus(type, ProductStatus.LIVE))
+                : productRepository.findByTypeAndStatus(type.toUpperCase(), ProductStatus.LIVE))
                 .stream()
                 .filter(p -> storeId == null || p.getStore().getId().equals(storeId))
                 .toList();

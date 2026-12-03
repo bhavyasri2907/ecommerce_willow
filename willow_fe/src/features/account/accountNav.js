@@ -1,5 +1,6 @@
 import { HeartIcon, ShoppingBagIcon, UserIcon } from '../../assets/icons/NavIcons.jsx';
 import { EditIcon, LogOutIcon, MapPinIcon, PackageIcon, StarIcon } from '../../assets/icons/AccountIcons.jsx';
+import { HangerIcon } from '../tryon/TryOnIcons.jsx';
 
 /**
  * Single source of truth for the account area: the sidebar and the quick links are built from this list.
@@ -32,6 +33,14 @@ export const ACCOUNT_NAV = [
     to: '/account/reviews',
     icon: StarIcon,
     tone: 'gold',
+  },
+  {
+    key: 'tryons',
+    label: 'My Try-ons',
+    description: 'Pieces you have previewed on yourself',
+    to: '/account/tryons',
+    icon: HangerIcon,
+    tone: 'rose',
   },
   {
     key: 'wishlist',

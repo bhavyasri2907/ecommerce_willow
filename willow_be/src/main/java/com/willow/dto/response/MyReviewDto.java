@@ -34,7 +34,7 @@ public record MyReviewDto(
             boolean live
     ) {
         public static ReviewableProductDto from(Product p) {
-            return new ReviewableProductDto(p.getId(), p.getName(), p.getType().name(), p.getHex(), p.getImageUrl(),
+            return new ReviewableProductDto(p.getId(), p.getName(), p.getType(), p.getHex(), p.getImageUrl(),
                     p.getBrand(), p.getStore().getStoreName(), p.getStatus() == ProductStatus.LIVE);
         }
     }

@@ -5,7 +5,6 @@ import com.willow.dto.response.InventoryItemDto;
 import com.willow.dto.response.InventorySummaryDto;
 import com.willow.dto.request.StockAdjustmentRequest;
 import com.willow.dto.response.StockMovementDto;
-import com.willow.entity.ProductType;
 import com.willow.service.InventoryService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +26,7 @@ public class InventoryController {
     // GET /api/seller/inventory?q=&type=SHOES&filter=low
     @GetMapping
     public List<InventoryItemDto> list(@RequestParam(required = false) String q,
-                                       @RequestParam(required = false) ProductType type,
+                                       @RequestParam(required = false) String type,
                                        @RequestParam(required = false) String filter) {
         return inventoryService.list(seller.storeId(), q, type, filter);
     }

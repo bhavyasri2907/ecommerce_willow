@@ -2,7 +2,6 @@ package com.willow.dto.request;
 
 import com.willow.entity.ProductGender;
 import com.willow.entity.ProductStatus;
-import com.willow.entity.ProductType;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -14,8 +13,14 @@ public record ProductRequest(
         @Size(max = 120, message = "Name must be at most 120 characters")
         String name,
 
-        @NotNull(message = "Category is required")
-        ProductType type,
+        /** Group code (product_groups); worked out from the category when that is sent. Older clients send only this. */
+        @Size(max = 20) String type,
+
+        /** Main category key for the product's gender (see GET /api/catalog/config). */
+        @Size(max = 30) String category,
+
+        /** Subcategory key within the category; required when the category has subcategories. */
+        @Size(max = 40) String subcategory,
 
         ProductStatus status,
 
@@ -67,6 +72,18 @@ public record ProductRequest(
 
         @Size(max = 1000, message = "Description must be at most 1000 characters")
         String description,
+
+        /**
+         * Optional virtual try-on photo (garment alone, front, plain background).
+         * Omit (null) to leave it unchanged; send "" to remove it.
+         */
+        @Size(max = 500)
+        @Pattern(regexp = "^$|^https?://.+", message = "Try-on photo must be an http(s) URL")
+        String tryOnImageUrl,
+
+        /** Where the hem falls for try-on. Omit (null) to leave unchanged; "" = detect automatically. */
+        @Size(max = 10)
+        String tryOnLength,
 
         /**
          * Optional Curated Fit: ids of Willow products (from any store) to suggest with this one,

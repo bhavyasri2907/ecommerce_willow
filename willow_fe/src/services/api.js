@@ -41,7 +41,8 @@ export async function request(path, options = {}) {
     res = await fetch(`${API_BASE_URL}${path}`, {
       ...rest,
       headers: {
-        'Content-Type': 'application/json',
+        // File uploads (FormData) need the browser to set the multipart Content-Type itself.
+        ...(rest.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },

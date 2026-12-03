@@ -2,7 +2,6 @@ package com.willow.controller;
 
 import com.willow.dto.response.ProductDto;
 import com.willow.dto.response.ProductReviewsDto;
-import com.willow.entity.ProductType;
 import com.willow.service.CurationService;
 import com.willow.service.ProductService;
 import com.willow.service.ReviewService;
@@ -28,7 +27,7 @@ public class ProductController {
 
     // GET /api/products?type=TOP&storeId=4 - both filters are optional
     @GetMapping
-    public List<ProductDto> list(@RequestParam(required = false) ProductType type,
+    public List<ProductDto> list(@RequestParam(required = false) String type,
                                  @RequestParam(required = false) Long storeId) {
         return productService.findAll(type, storeId);
     }

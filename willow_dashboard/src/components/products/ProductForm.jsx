@@ -14,9 +14,12 @@ import ProductThumb from '../common/ProductThumb.jsx';
 import StockBadge from '../inventory/StockBadge.jsx';
 import ProductStatusBadge from './ProductStatusBadge.jsx';
 import ImageUploader from './ImageUploader.jsx';
+import TryOnPhotoField from './TryOnPhotoField.jsx';
+import { useTaxonomy } from '../../hooks/useTaxonomy.js';
+
 import PickLinkInput from '../curation/PickLinkInput.jsx';
 import PickList from '../curation/PickList.jsx';
-import { GENDERS, MAX_SIZES, MAX_SIZE_LENGTH, SIZE_PRESETS, STYLES, SWATCHES } from '../../constants/productOptions.js';
+import { MAX_SIZES, MAX_SIZE_LENGTH, SWATCHES } from '../../constants/productOptions.js';
 import { STOREFRONT_URL } from '../../constants/config.js';
 import { formatPrice } from '../../utils/formatPrice.js';
 import { formatNumber } from '../../utils/formatNumber.js';
@@ -25,7 +28,9 @@ import { validateProduct } from '../../utils/validators.js';
 
 const EMPTY = {
   name: '',
-  type: 'TOP',
+  type: '',
+  category: '',
+  subcategory: '',
   gender: 'WOMEN',
   brand: '',
   material: '',
@@ -33,12 +38,14 @@ const EMPTY = {
   sku: '',
   color: '',
   hex: '#8C2D42',
-  style: 'Casual',
+  style: '',
   price: '',
   originalPrice: '',
   stock: '0',
   sizes: [],
   images: [],
+  tryOnImageUrl: '',
+  tryOnLength: '',
   description: '',
 };
 
@@ -46,6 +53,8 @@ function fromProduct(p) {
   return {
     name: p.name,
     type: p.type,
+    category: p.category ?? '',
+    subcategory: p.subcategory ?? '',
     gender: p.gender ?? 'UNISEX',
     brand: p.brand ?? '',
     material: p.material ?? '',
@@ -59,6 +68,8 @@ function fromProduct(p) {
     stock: String(p.stock ?? 0),
     sizes: p.sizes ?? [],
     images: p.images?.length ? p.images : p.imageUrl ? [p.imageUrl] : [],
+    tryOnImageUrl: p.tryOnImageUrl ?? '',
+    tryOnLength: p.tryOnLength ?? '',
     description: p.description ?? '',
   };
 }
@@ -71,7 +82,7 @@ export default function ProductForm({ product }) {
   const isEdit = Boolean(product);
   const navigate = useNavigate();
   const toast = useToast();
-  const { categories, labelOf } = useCategories();
+  const { labelOf } = useCategories();
 
   const [form, setForm] = useState(() => (product ? fromProduct(product) : EMPTY));
   const [errors, setErrors] = useState({});
@@ -110,7 +121,52 @@ export default function ProductForm({ product }) {
     return o > p && p > 0 ? Math.round(((o - p) / o) * 100) : null;
   }, [form.price, form.originalPrice]);
 
-  const presets = SIZE_PRESETS[form.type] ?? [];
+  // Category tree for who it's for; the coarse type (sizes, SKU) follows the subcategory.
+  const taxonomy = useTaxonomy();
+  const categoryOptions = taxonomy.categoriesFor(form.gender);
+  const { category: chosenCategory, subcategory: chosenSub } = taxonomy.find(form.gender, form.category, form.subcategory);
+  const groupType = chosenSub?.group ?? chosenCategory?.group ?? form.type;
+  // Try-on: decided by the subcategory (UPPER / LOWER / NONE); categories without subcategories
+  // (and older products) use their group's default. All of it comes from the database.
+  const tryOn = chosenSub ? chosenSub.tryOn
+    : chosenCategory?.subcategories.length ? 'NONE'
+    : taxonomy.group(groupType)?.defaultTryOn ?? 'NONE';
+  const lengthOption = (l) => ({ value: l.code, label: l.hint ? `${l.label} (${l.hint})` : l.label });
+  const genderOptions = taxonomy.genders.map((g) => ({
+    value: g.value,
+    label: g.value === 'UNISEX' ? `${g.label} (shown under both)` : g.label,
+  }));
+
+  function chooseGender(gender) {
+    // Keep the category if it exists for the new gender too, else start over.
+    const keep = taxonomy.find(gender, form.category, form.subcategory);
+    setForm((f) => ({
+      ...f,
+      gender,
+      category: keep.category ? f.category : '',
+      subcategory: keep.subcategory ? f.subcategory : '',
+    }));
+  }
+
+  function chooseCategory(key) {
+    const cat = categoryOptions.find((c) => c.key === key);
+    setForm((f) => ({ ...f, category: key, subcategory: '', type: cat?.group ?? f.type, sizes: [] }));
+    setErrors((e) => ({ ...e, category: undefined, subcategory: undefined, type: undefined }));
+  }
+
+  function chooseSubcategory(key) {
+    const sub = chosenCategory?.subcategories.find((x) => x.key === key);
+    setForm((f) => ({
+      ...f,
+      subcategory: key,
+      // Another group (Kurtis are tops, Lehengas are sets) offers other size presets.
+      sizes: sub && sub.group !== groupType ? [] : f.sizes,
+      type: sub?.group ?? f.type,
+    }));
+    setErrors((e) => ({ ...e, subcategory: undefined }));
+  }
+
+  const presets = taxonomy.group(groupType)?.sizePresets ?? [];
   const extraSizes = form.sizes.filter((s) => !presets.includes(s));
 
   function toggleSize(size) {
@@ -147,6 +203,8 @@ export default function ProductForm({ product }) {
   async function submit(e) {
     e.preventDefault();
     const clientErrors = validateProduct(form);
+    if (!form.category) clientErrors.category = 'Choose a category';
+    else if (chosenCategory?.subcategories.length && !form.subcategory) clientErrors.subcategory = 'Choose a subcategory';
     if (Object.keys(clientErrors).length) {
       setErrors(clientErrors);
       toast.error('Please fix the highlighted fields');
@@ -161,6 +219,11 @@ export default function ProductForm({ product }) {
       sku: form.sku.trim() || null,
       brand: form.brand.trim() || null,
       material: form.material.trim() || null,
+      type: groupType,
+      subcategory: form.subcategory || null,
+      // "" removes it; a product that can't be tried on never keeps one.
+      tryOnImageUrl: tryOn !== 'NONE' ? form.tryOnImageUrl : '',
+      tryOnLength: tryOn !== 'NONE' ? form.tryOnLength : '',
       // Left out when an existing fit could not be loaded, so saving never wipes it.
       curatedPickIds: picks ? picks.map((p) => p.id) : undefined,
     };
@@ -227,16 +290,35 @@ export default function ProductForm({ product }) {
               <Field label="Product name" required error={errors.name} className="span-2">
                 {(fid) => <Input id={fid} value={form.name} onChange={(e) => set('name')(e.target.value)} placeholder="e.g. Ivory Silk Blouse" maxLength={120} />}
               </Field>
-              <Field label="Category" required error={errors.type}>
+              <Field label="For" required error={errors.gender} hint="Decides whether it shows under Men, Women or both.">
+                {(fid) => <Select id={fid} value={form.gender} onChange={(e) => chooseGender(e.target.value)} options={genderOptions} />}
+              </Field>
+              <Field label="Category" required error={errors.category ?? errors.type}>
                 {(fid) => (
-                  <Select id={fid} value={form.type} onChange={(e) => { set('type')(e.target.value); set('sizes')([]); }} options={categories} />
+                  <Select
+                    id={fid}
+                    value={form.category}
+                    onChange={(e) => chooseCategory(e.target.value)}
+                    placeholder={taxonomy.ready ? 'Choose a category' : 'Loading categories…'}
+                    options={categoryOptions.map((c) => ({ value: c.key, label: c.label }))}
+                  />
                 )}
               </Field>
-              <Field label="For" required error={errors.gender} hint="Decides whether it shows under Men, Women or both.">
-                {(fid) => <Select id={fid} value={form.gender} onChange={(e) => set('gender')(e.target.value)} options={GENDERS} />}
-              </Field>
+              {chosenCategory?.subcategories.length > 0 && (
+                <Field label="Subcategory" required error={errors.subcategory}>
+                  {(fid) => (
+                    <Select
+                      id={fid}
+                      value={form.subcategory}
+                      onChange={(e) => chooseSubcategory(e.target.value)}
+                      placeholder={`Choose ${chosenCategory.label.toLowerCase()} type`}
+                      options={chosenCategory.subcategories.map((x) => ({ value: x.key, label: x.label }))}
+                    />
+                  )}
+                </Field>
+              )}
               <Field label="Style" error={errors.style}>
-                {(fid) => <Select id={fid} value={form.style} onChange={(e) => set('style')(e.target.value)} placeholder="Not set" options={STYLES.map((s) => ({ value: s, label: s }))} />}
+                {(fid) => <Select id={fid} value={form.style} onChange={(e) => set('style')(e.target.value)} placeholder="Not set" options={[...taxonomy.styles, ...(form.style && !taxonomy.styles.includes(form.style) ? [form.style] : [])].map((s) => ({ value: s, label: s }))} />}
               </Field>
               <Field label="Brand" error={errors.brand} hint="Leave blank to show your store name.">
                 {(fid) => <Input id={fid} value={form.brand} onChange={(e) => set('brand')(e.target.value)} placeholder="Your store name" maxLength={80} />}
@@ -251,6 +333,39 @@ export default function ProductForm({ product }) {
               </Field>
             </div>
           </Card>
+
+          {tryOn !== 'NONE' && (
+            <Card>
+              <CardHeader
+                title="Virtual try-on"
+                subtitle="Optional, but it makes try-on much more accurate. Shoppers don't see this photo in your gallery."
+              />
+              <TryOnPhotoField value={form.tryOnImageUrl} onChange={set('tryOnImageUrl')} error={errors.tryOnImageUrl} />
+              {tryOn !== 'NONE' && (
+                <div className="form-grid" style={{ marginTop: 16 }}>
+                  <Field
+                    label="Garment length"
+                    error={errors.tryOnLength}
+                    hint="Where the hem falls on the body. Change it only if this piece is longer or shorter than usual."
+                    className="span-2"
+                  >
+                    {(fid) => (
+                      <Select
+                        id={fid}
+                        value={form.tryOnLength}
+                        onChange={(e) => set('tryOnLength')(e.target.value)}
+                        placeholder={chosenSub?.length && taxonomy.length(chosenSub.length)
+                          ? `Usual for ${chosenSub.label}: ${taxonomy.length(chosenSub.length).label}`
+                          : 'Auto-detect from name and photo'}
+                        // Bottoms are always drawn to their hem, so lengths that use the model's own (waist) mask don't apply.
+                        options={taxonomy.lengths.filter((l) => tryOn === 'UPPER' || !l.autoMask).map(lengthOption)}
+                      />
+                    )}
+                  </Field>
+                </div>
+              )}
+            </Card>
+          )}
 
           <Card>
             <CardHeader title="Pricing" subtitle="Set a compare-at price to show a discount." />
@@ -393,7 +508,7 @@ export default function ProductForm({ product }) {
               </div>
               <div className="preview__body">
                 <div className="preview__meta">
-                  {GENDERS.find((g) => g.value === form.gender)?.label.split(' ')[0]} · {labelOf(form.type)}
+                  {taxonomy.genders.find((g) => g.value === form.gender)?.label} · {chosenSub?.label ?? chosenCategory?.label ?? labelOf(groupType)}
                   {form.style ? ` · ${form.style}` : ''}
                 </div>
                 <div className="preview__name">{form.name || 'Product name'}</div>

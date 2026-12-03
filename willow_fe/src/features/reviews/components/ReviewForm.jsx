@@ -4,14 +4,21 @@ import StarInput from './StarInput.jsx';
 const TITLE_MAX = 120;
 const COMMENT_MAX = 1000;
 
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
 /**
- * Write or edit a review. `onSubmit({ rating, title, comment })` must return a promise; a rejected one
- * shows its message (and any field messages from the API). `onDelete` adds a Delete button when given.
+ * Write or edit a review. `onSubmit({ rating, title, comment, photoUrl })` must return a promise; a
+ * rejected one shows its message (and any field messages from the API). `onDelete` adds a Delete button
+ * when given. `onUploadPhoto(file) -> Promise<{ url }>` adds an optional photo field; `copy` overrides
+ * the field labels and placeholders.
  */
-export default function ReviewForm({ initial, onSubmit, onCancel, onDelete }) {
+export default function ReviewForm({ initial, onSubmit, onCancel, onDelete, onUploadPhoto, copy = {} }) {
   const [rating, setRating] = useState(initial?.rating ?? 0);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [comment, setComment] = useState(initial?.comment ?? '');
+  const [photoUrl, setPhotoUrl] = useState(initial?.photoUrl ?? '');
+  const [uploading, setUploading] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,7 +41,25 @@ export default function ReviewForm({ initial, onSubmit, onCancel, onDelete }) {
       setErrors({ rating: 'Choose a star rating' });
       return;
     }
-    run(() => onSubmit({ rating, title: title.trim(), comment: comment.trim() }));
+    run(() => onSubmit({ rating, title: title.trim(), comment: comment.trim(), ...(onUploadPhoto ? { photoUrl } : {}) }));
+  }
+
+  async function pickPhoto(file) {
+    if (!file) return;
+    if (!PHOTO_TYPES.includes(file.type) || file.size > PHOTO_MAX_BYTES) {
+      setErrors((prev) => ({ ...prev, photoUrl: 'Use a JPG, PNG or WebP photo up to 5 MB.' }));
+      return;
+    }
+    setUploading(true);
+    setErrors((prev) => ({ ...prev, photoUrl: undefined }));
+    try {
+      const { url } = await onUploadPhoto(file);
+      setPhotoUrl(url);
+    } catch (err) {
+      setErrors((prev) => ({ ...prev, photoUrl: err.message }));
+    } finally {
+      setUploading(false);
+    }
   }
 
   function remove() {
@@ -76,13 +101,42 @@ export default function ReviewForm({ initial, onSubmit, onCancel, onDelete }) {
           className="rv-form__text"
           rows={4}
           maxLength={COMMENT_MAX}
-          placeholder="How was the fit, fabric and quality? Would you recommend it?"
+          placeholder={copy.commentPlaceholder ?? 'How was the fit, fabric and quality? Would you recommend it?'}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
         />
         <span className="rv-form__count">{comment.length}/{COMMENT_MAX}</span>
         {errors.comment && <span className="addr-field__error">{errors.comment}</span>}
       </label>
+
+      {onUploadPhoto && (
+        <div className={`addr-field ${errors.photoUrl ? 'has-error' : ''}`}>
+          <span className="addr-field__label">
+            {copy.photoLabel ?? 'Add a photo'} <em className="rv-form__optional">(optional)</em>
+          </span>
+          {photoUrl ? (
+            <div className="rv-form__photo">
+              <img src={photoUrl} alt="Your photo" />
+              <button type="button" className="link-btn" onClick={() => setPhotoUrl('')} disabled={busy}>Remove</button>
+            </div>
+          ) : (
+            <label className="rv-form__photo-pick">
+              <input
+                type="file"
+                accept={PHOTO_TYPES.join(',')}
+                hidden
+                disabled={uploading || busy}
+                onChange={(e) => {
+                  pickPhoto(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+              {uploading ? 'Uploading…' : (copy.photoButton ?? 'Choose a photo')}
+            </label>
+          )}
+          {errors.photoUrl && <span className="addr-field__error">{errors.photoUrl}</span>}
+        </div>
+      )}
 
       <div className="addr-form__actions rv-form__actions">
         {onDelete && (
@@ -91,7 +145,7 @@ export default function ReviewForm({ initial, onSubmit, onCancel, onDelete }) {
           </button>
         )}
         {onCancel && <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={busy}>Cancel</button>}
-        <button type="submit" className="btn btn--primary" disabled={busy}>
+        <button type="submit" className="btn btn--primary" disabled={busy || uploading}>
           {busy ? 'Saving…' : initial ? 'Update review' : 'Post review'}
         </button>
       </div>

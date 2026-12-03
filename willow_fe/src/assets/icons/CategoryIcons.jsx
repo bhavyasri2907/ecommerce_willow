@@ -74,3 +74,13 @@ export function WomenCategoryIcon({ size = 32, color = 'currentColor' }) {
     </svg>
   );
 }
+
+export function DressCategoryIcon({ size = 32, color = 'currentColor' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 2v3l-1 4h8l-1-4V2" />
+      <path d="M8 9l-3 12h14L16 9" />
+      <path d="M9.5 2h5" />
+    </svg>
+  );
+}

@@ -209,3 +209,40 @@
   .my-rv__action .btn { width: 100%; }
   .rv-form__actions { flex-wrap: wrap; }
 }
+
+/* Before the first review: one quiet line instead of a paragraph and a tinted box */
+.rv-summary__empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #8C7A80;
+}
+
+.rv-write--inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #5E4C52;
+}
+
+.rv-summary .rv-write__note {
+  margin: 14px 0 0;
+  padding: 0;
+  background: none;
+  font-size: 12.5px;
+  color: #A8959B;
+}
+
+/* The sign-in / write / edit control sits under the summary without a tinted box */
+.rv-summary .rv-write {
+  margin-top: 16px;
+  padding: 0;
+  background: none;
+}
+
+.rv-summary .rv-write--inline {
+  flex-direction: row;
+  align-items: center;
+}

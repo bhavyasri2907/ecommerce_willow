@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Footprints, Gem, Shirt, ShoppingBag } from 'lucide-react';
-
-const TYPE_ICON = { TOP: Shirt, PANTS: Shirt, SHOES: Footprints, BAG: ShoppingBag, ACCESSORY: Gem };
+import { useTaxonomy } from '../../hooks/useTaxonomy.js';
+import { iconFor } from './catalogIcons.js';
 
 /** Very light swatches (white, ivory) would vanish on a white tile, so they get a neutral icon. */
 function isLight(hex) {
@@ -15,7 +14,8 @@ function isLight(hex) {
 export default function ProductThumb({ product, size = 40 }) {
   const [failed, setFailed] = useState(false);
   const hex = product?.hex || '#B4636F';
-  const Icon = TYPE_ICON[product?.type] ?? Shirt;
+  // The product's group decides the icon (product_groups.icon).
+  const Icon = iconFor(useTaxonomy().group(product?.type)?.icon);
 
   if (product?.imageUrl && !failed) {
     return (

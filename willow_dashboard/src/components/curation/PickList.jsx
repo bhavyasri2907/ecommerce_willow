@@ -13,7 +13,7 @@ export default function PickList({ picks, ownStoreId, onRemove }) {
           <div className="pick__text">
             <strong>{p.name}</strong>
             <span>
-              {p.typeLabel} · {formatPrice(p.price)} · {p.storeId === ownStoreId ? 'Your store' : `From ${p.storeName}`}
+              {p.subcategoryLabel ?? p.categoryLabel ?? p.typeLabel} · {formatPrice(p.price)} · {p.storeId === ownStoreId ? 'Your store' : `From ${p.storeName}`}
               {p.status !== 'LIVE' && <em className="pick__off"> · not on sale, hidden from shoppers</em>}
             </span>
           </div>

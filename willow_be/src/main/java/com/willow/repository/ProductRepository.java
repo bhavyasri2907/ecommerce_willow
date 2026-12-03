@@ -2,7 +2,6 @@ package com.willow.repository;
 
 import com.willow.entity.Product;
 import com.willow.entity.ProductStatus;
-import com.willow.entity.ProductType;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -17,7 +16,7 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     // Storefront: every store's products.
     List<Product> findByStatus(ProductStatus status);
-    List<Product> findByTypeAndStatus(ProductType type, ProductStatus status);
+    List<Product> findByTypeAndStatus(String type, ProductStatus status);
 
     // Seller dashboard: one store's products.
     List<Product> findByStoreIdAndStatus(Long storeId, ProductStatus status);

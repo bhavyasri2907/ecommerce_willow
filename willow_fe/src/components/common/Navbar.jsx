@@ -4,6 +4,7 @@ import { useCart } from '../../context/CartContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import WillowLogo from './WillowLogo.jsx';
 import AnnouncementBar from './AnnouncementBar.jsx';
+import { useTaxonomy } from '../../features/products/useTaxonomy.js';
 import {
   SearchIcon,
   UserIcon,
@@ -13,18 +14,65 @@ import {
   CloseIcon,
 } from '../../assets/icons/NavIcons.jsx';
 
-const NAV_CATEGORIES = [
-  { name: 'HOME', path: '/' },
-  { name: 'MEN', path: '/men' },
-  { name: 'ALL', path: '/all' },
-  { name: 'WOMEN', path: '/women' },
-  { name: 'BAGS', path: '/bags' },
-  { name: 'SHOES', path: '/shoes' },
-  { name: 'ACCESSORIES', path: '/accessories' },
-  { name: 'SALE', path: '/sale', isSale: true },
-];
+const HOME = { name: 'HOME', path: '/' };
+
+/**
+ * Menu items: Home, then every collection with a menu position (storefront_collections.nav_order
+ * in the database), in that order. Gender collections get the category menu.
+ */
+function navItems(collections) {
+  return [
+    HOME,
+    ...collections
+      .filter((c) => c.navOrder != null)
+      .sort((a, b) => a.navOrder - b.navOrder)
+      .map((c) => ({
+        name: c.title.toUpperCase(),
+        path: `/${c.slug}`,
+        isSale: c.highlight,
+        gender: c.rule === 'GENDER' ? c.ruleValue : null,
+      })),
+  ];
+}
 
 const ICON_SIZE = 24;
+
+/**
+ * Hover / focus panel under MEN and WOMEN, aligned to that menu item: the gender's categories
+ * with their subcategories in flowing columns, then the categories without subcategories
+ * (e.g. Footwear, Bags) as one short list.
+ */
+function MegaMenu({ path, categories }) {
+  if (!categories.length) return null;
+  const link = (category, sub) =>
+    `${path}?category=${encodeURIComponent(category)}${sub ? `&sub=${encodeURIComponent(sub)}` : ''}`;
+  const withSubs = categories.filter((c) => c.subcategories.length);
+  const plain = categories.filter((c) => !c.subcategories.length);
+  return (
+    <div className="mega-menu" role="menu">
+      <div className="mega-menu__cols">
+        {withSubs.map((c) => (
+          <div key={c.key} className="mega-menu__col">
+            <Link to={link(c.key)} className="mega-menu__heading" role="menuitem">{c.label}</Link>
+            {c.subcategories.map((s) => (
+              <Link key={s.key} to={link(c.key, s.key)} className="mega-menu__link" role="menuitem">
+                {s.label}
+              </Link>
+            ))}
+          </div>
+        ))}
+        {plain.length > 0 && (
+          <div className="mega-menu__col">
+            <span className="mega-menu__heading mega-menu__heading--muted">More</span>
+            {plain.map((c) => (
+              <Link key={c.key} to={link(c.key)} className="mega-menu__link" role="menuitem">{c.label}</Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /** Count bubble on a navbar icon. Hidden at zero; large counts collapse to 99+. */
 function CountBadge({ count }) {
@@ -40,6 +88,8 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
+  const { categoriesFor, collections } = useTaxonomy();
+  const NAV_CATEGORIES = navItems(collections);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -66,18 +116,27 @@ export default function Navbar() {
 
         {/* Left: Category Navigation Links (Desktop) */}
         <div className="nav-links-left">
-          {NAV_CATEGORIES.map((cat) => (
-            <NavLink
-              key={cat.name}
-              to={cat.path}
-              end={cat.path === '/'}
-              className={({ isActive }) =>
-                `nav-item ${cat.isSale ? 'sale' : ''} ${isActive ? 'active' : ''}`
-              }
-            >
-              {cat.name}
-            </NavLink>
-          ))}
+          {NAV_CATEGORIES.map((cat) => {
+            const link = (
+              <NavLink
+                key={cat.name}
+                to={cat.path}
+                end={cat.path === '/'}
+                className={({ isActive }) =>
+                  `nav-item ${cat.isSale ? 'sale' : ''} ${isActive ? 'active' : ''}`
+                }
+              >
+                {cat.name}
+              </NavLink>
+            );
+            if (!cat.gender) return link;
+            return (
+              <div key={cat.name} className="nav-item-wrap has-mega">
+                {link}
+                <MegaMenu path={cat.path} categories={categoriesFor(cat.gender)} />
+              </div>
+            );
+          })}
         </div>
 
         {/* Center: Willow Brand Logo */}

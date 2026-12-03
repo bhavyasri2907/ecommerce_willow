@@ -55,7 +55,7 @@ public record OrderDto(
     ) {
         static Line from(OrderItem i) {
             Product p = i.getProduct();
-            return new Line(p.getId(), i.getProductName(), p.getType().name(), p.getHex(), p.getImageUrl(),
+            return new Line(p.getId(), i.getProductName(), p.getType(), p.getHex(), p.getImageUrl(),
                     i.getSize(), i.getQuantity(), i.getUnitPrice(), i.getLineTotal());
         }
     }

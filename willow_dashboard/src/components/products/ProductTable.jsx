@@ -93,7 +93,7 @@ export default function ProductTable({ products, selected, onSelectedChange, sor
                       <Link to={`/products/${p.id}/edit`} className="product-cell__name" onClick={(e) => e.stopPropagation()}>
                         {p.name}
                       </Link>
-                      <div className="product-cell__meta">{p.typeLabel} · {p.sku}</div>
+                      <div className="product-cell__meta">{p.subcategoryLabel ?? p.categoryLabel ?? p.typeLabel} · {p.sku}</div>
                     </div>
                   </div>
                 </td>

@@ -4,30 +4,27 @@ import { productService } from '../services/productService.js';
 import { storeService } from '../services/storeService.js';
 import { useCart } from '../context/CartContext.jsx';
 import { formatPrice } from '../utils/formatPrice.js';
-import { CATEGORY_PAGES } from '../utils/constants.js';
+import { useTaxonomy } from '../features/products/useTaxonomy.js';
 import { ChevronLeftIcon, ChevronRightIcon, HeartIcon, ShoppingCartIcon } from '../assets/icons/NavIcons.jsx';
+import CuratedFit from '../features/curation/CuratedFit.jsx';
 import ProductImage from '../features/products/components/ProductImage.jsx';
 import ProductCard from '../features/products/components/ProductCard.jsx';
 import ProductReviews from '../features/reviews/components/ProductReviews.jsx';
 import Stars from '../features/reviews/components/Stars.jsx';
+import TryOnButton from '../features/tryon/components/TryOnButton.jsx';
 
 const MORE_FROM_STORE = 4;
-/** Pieces of a Curated Fit shown before "Show all". */
-const FIT_PREVIEW = 3;
 
-function SparkleIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900L12 3z" />
-      <path d="M19 15l.800 2.200L22 18l-2.200.800L19 21l-.800-2.200L16 18l2.200-.800L19 15z" />
-    </svg>
-  );
+/**
+ * Collection pages (from the database) a product's breadcrumb links back to: the page for its
+ * group (e.g. Bags), and the page for its gender (e.g. Women).
+ */
+function breadcrumbPages(collections, product) {
+  const groupPage = collections.find((c) => c.rule === 'GROUP' && c.ruleValue === product.type);
+  const genderPage = collections.find((c) => c.rule === 'GENDER' && c.ruleValue === product.gender);
+  const allPage = collections.find((c) => c.rule === 'ALL');
+  return { groupPage, genderPage, allPage };
 }
-
-/** Collection page each category and audience links back to, for the breadcrumb. */
-const TYPE_PATH = { BAG: '/bags', SHOES: '/shoes', ACCESSORY: '/accessories' };
-const GENDER_PATH = { MEN: '/men', WOMEN: '/women' };
-const pageTitle = (path) => CATEGORY_PAGES.find((p) => p.path === path)?.title;
 
 function TruckIcon() {
   return (
@@ -57,6 +54,7 @@ function StockNote({ product }) {
 }
 
 export default function ProductDetails() {
+  const { collections } = useTaxonomy();
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart, toggleWishlist, isInWishlist } = useCart();
@@ -68,7 +66,6 @@ export default function ProductDetails() {
   const [policy, setPolicy] = useState(null); // the seller's shipping and returns
   const [more, setMore] = useState([]); // other products from the same store
   const [fit, setFit] = useState(null); // the seller's Curated Fit for this product; null while loading
-  const [fitExpanded, setFitExpanded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -79,7 +76,6 @@ export default function ProductDetails() {
     setPolicy(null);
     setMore([]);
     setFit(null);
-    setFitExpanded(false);
     window.scrollTo(0, 0);
 
     productService
@@ -125,13 +121,20 @@ export default function ProductDetails() {
   const storeUrl = `/store/${product.storeId}`;
   const step = (by) => setPhoto((i) => (i + by + images.length) % images.length);
 
-  // Breadcrumb: Home / Women / Bottoms. Bags, shoes and accessories have their own page; clothing lives under Men/Women.
-  const genderPath = GENDER_PATH[product.gender];
-  const typePath = TYPE_PATH[product.type] ?? genderPath ?? '/all';
+  // Breadcrumb: Home / Women / Dresses / Maxi Dresses. Bags, shoes and accessories have their own
+  // page; clothing lives under Men/Women, filtered by category and subcategory.
+  const { groupPage, genderPage, allPage } = breadcrumbPages(collections, product);
+  const genderPath = genderPage && `/${genderPage.slug}`;
+  const categoryPath = genderPath && product.category ? `${genderPath}?category=${product.category}` : null;
+  const typePath = (groupPage && `/${groupPage.slug}`) ?? categoryPath ?? genderPath ?? (allPage ? `/${allPage.slug}` : '/');
   const crumbs = [
     { label: 'Home', to: '/' },
-    genderPath && { label: pageTitle(genderPath), to: genderPath },
-    { label: product.typeLabel, to: typePath },
+    genderPage && { label: genderPage.title, to: genderPath },
+    { label: product.categoryLabel ?? product.typeLabel, to: typePath },
+    product.subcategoryLabel && categoryPath && {
+      label: product.subcategoryLabel,
+      to: `${categoryPath}&sub=${product.subcategory}`,
+    },
   ].filter(Boolean);
 
   const specs = [
@@ -146,7 +149,7 @@ export default function ProductDetails() {
     },
     product.material && { label: 'Material', value: product.material },
     product.style && { label: 'Style', value: product.style },
-    { label: 'Category', value: product.typeLabel },
+    { label: 'Category', value: [product.categoryLabel ?? product.typeLabel, product.subcategoryLabel].filter(Boolean).join(' · ') },
     product.genderLabel && { label: 'For', value: product.genderLabel },
     sizes.length > 0 && { label: 'Sizes', value: sizes.join(', ') },
   ].filter(Boolean);
@@ -283,6 +286,9 @@ export default function ProductDetails() {
             </button>
           </div>
 
+          {/* Shows only for product types the try-on service supports (currently tops). */}
+          <TryOnButton product={product} />
+
           {policy && (
             <ul className="pdp-perks">
               <li>
@@ -327,57 +333,8 @@ export default function ProductDetails() {
             <span className="pdp-seller__go">Visit store <ChevronRightIcon size={14} /></span>
           </Link>
 
-          {/* Seller's Curated Fit: what this seller suggests wearing with the piece. */}
-          <section className="pdp-fit" aria-labelledby="pdp-fit-title">
-            <div className="pdp-fit__head">
-              <span className="pdp-fit__icon" aria-hidden="true"><SparkleIcon /></span>
-              <div>
-                <h2 id="pdp-fit-title">Seller's Curated Fit</h2>
-                <p>
-                  {fit?.length
-                    ? `Picked by ${product.storeName} to wear with this piece.`
-                    : `Pieces ${product.storeName} suggests wearing with this.`}
-                </p>
-              </div>
-              {fit?.length > 0 && <span className="pdp-fit__count">{fit.length}</span>}
-            </div>
-
-            {fit === null ? (
-              <p className="pdp-fit__empty">Loading…</p>
-            ) : fit.length === 0 ? (
-              <p className="pdp-fit__empty">
-                {product.storeName} hasn't put a fit together for this piece yet.{' '}
-                <Link to={storeUrl}>Browse their store</Link> for ideas.
-              </p>
-            ) : (
-              <>
-                <ul className="pdp-fit__list">
-                  {(fitExpanded ? fit : fit.slice(0, FIT_PREVIEW)).map((p) => (
-                    <li key={p.id}>
-                      <Link to={`/product/${p.id}`} className="pdp-fit__item">
-                        <ProductImage product={p} className="pdp-fit__thumb" />
-                        <span className="pdp-fit__text">
-                          <span className="pdp-fit__store">{p.brand || p.storeName}</span>
-                          <strong>{p.name}</strong>
-                          <span className="pdp-fit__meta">
-                            {p.typeLabel} · {formatPrice(p.price)}
-                            {p.discountPercent && <em> · {p.discountPercent}% off</em>}
-                            {p.stockStatus === 'OUT_OF_STOCK' && <em className="is-out"> · Sold out</em>}
-                          </span>
-                        </span>
-                        <span className="pdp-fit__go">View <ChevronRightIcon size={14} /></span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                {fit.length > FIT_PREVIEW && (
-                  <button type="button" className="pdp-fit__more" onClick={() => setFitExpanded((v) => !v)}>
-                    {fitExpanded ? 'Show fewer' : `Show all ${fit.length} pieces`}
-                  </button>
-                )}
-              </>
-            )}
-          </section>
+          {/* The seller's Curated Fit: suggested pieces and reviews of the whole look. */}
+          <CuratedFit product={product} fit={fit} />
         </div>
       </div>
 

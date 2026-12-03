@@ -118,7 +118,12 @@ export default function ProductReviews({ productId, onChange }) {
               </ul>
             </>
           ) : (
-            data && <p className="rv-summary__none">No reviews yet. Shoppers who receive this piece can be the first to review it.</p>
+            data && (
+              <div className="rv-summary__empty">
+                <Stars value={0} size={18} />
+                <span>No reviews yet</span>
+              </div>
+            )
           )}
 
           <WriteBox
@@ -192,12 +197,11 @@ export default function ProductReviews({ productId, onChange }) {
   );
 }
 
-/** The call to action under the summary: sign in, write, edit, or why you can't review yet. */
+/** The call to action under the summary: sign in, write, edit, or a short note until delivery. */
 function WriteBox({ user, mine, writing, onWrite, from }) {
   if (!user) {
     return (
       <div className="rv-write">
-        <p>Bought this piece? Sign in to share what you think.</p>
         <Link to="/login" state={{ from: `${from}#reviews` }} className="btn btn--ghost">Sign in to review</Link>
       </div>
     );
@@ -205,23 +209,18 @@ function WriteBox({ user, mine, writing, onWrite, from }) {
   if (!mine || writing) return null;
   if (mine.review) {
     return (
-      <div className="rv-write">
-        <p>You rated this <strong>{mine.review.rating} out of 5</strong>.</p>
-        <button type="button" className="btn btn--ghost" onClick={onWrite}>Edit your review</button>
+      <div className="rv-write rv-write--inline">
+        <span>You rated this {mine.review.rating}/5</span>
+        <button type="button" className="link-btn" onClick={onWrite}>Edit</button>
       </div>
     );
   }
   if (mine.canReview) {
     return (
       <div className="rv-write">
-        <p>You've received this piece. How did it turn out?</p>
         <button type="button" className="btn btn--primary" onClick={onWrite}>Write a review</button>
       </div>
     );
   }
-  return (
-    <div className="rv-write">
-      <p className="rv-write__note">You can review this piece once an order with it has been delivered to you.</p>
-    </div>
-  );
+  return <p className="rv-write__note">Reviews open after delivery.</p>;
 }

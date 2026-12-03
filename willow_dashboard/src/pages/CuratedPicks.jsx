@@ -125,7 +125,7 @@ export default function CuratedPicks() {
                       <ProductThumb product={product} size={40} />
                       <span className="curate__top-text">
                         <strong>{product.name}</strong>
-                        <span>{product.typeLabel} · {formatPrice(product.price)}</span>
+                        <span>{product.subcategoryLabel ?? product.categoryLabel ?? product.typeLabel} · {formatPrice(product.price)}</span>
                       </span>
                       <CountPill value={picks.length} tone={picks.length ? 'accent' : 'neutral'} />
                     </button>

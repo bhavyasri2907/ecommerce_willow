@@ -15,7 +15,7 @@ mvn spring-boot:run
 Or run `com.willow.WillowApplication` from your IDE. The API starts on http://localhost:8080.
 
 Data lives in the PostgreSQL database named in `application.properties` (`willow_local` by default).
-Create the tables by running the scripts in `src/main/resources/db/` in order (`01_...` to `09_...`);
+Create the tables by running the scripts in `src/main/resources/db/` in order (`01_...` to `16_...`);
 Hibernate only checks that the tables match the entities.
 
 ## Marketplace model
@@ -28,6 +28,30 @@ with items from several stores becomes one order per store, each priced with tha
 **Curated Fit**: for any of their products a seller can pick other Willow products to suggest with it,
 from their own store or anyone else's, usually by pasting the product's link from the website.
 Shoppers see the fit on the product page.
+
+**Virtual try-on**: a signed-in shopper uploads a photo of themselves and picks a product; the separate
+`willow_ai` service (Python, IDM-VTON) generates an image of them wearing it. This backend checks the
+request, records it in `virtual_tryons`, polls the AI job and copies the finished image into
+`uploads/tryon/` so it stays in the shopper's history until they delete it. The uploaded photo itself is
+never stored. If `willow_ai` is not running, `/api/tryon/capabilities` reports `available: false` and the
+rest of the API is unaffected. See `../willow_ai/README.md` to run it.
+
+## Catalogue configuration (database-driven)
+
+Nothing about the catalogue is hard-coded in the apps. These tables hold it (created and seeded by
+`db/13_catalog_config.sql` and `db/14_product_styles.sql`) and `GET /api/catalog/config` serves them:
+
+| Table | What it controls |
+|---|---|
+| `product_groups` | Coarse groups (Tops, Dresses & sets, Bottoms, ...): SKU prefix, size presets on the product form, icon, default try-on region |
+| `catalog_categories` / `catalog_subcategories` | The category tree per gender (Women, Men; Unisex = both merged). Each subcategory sets its group and try-on: `UPPER` with a default hem length, `LOWER`, or `NONE` |
+| `garment_lengths` | Hem lengths for try-on: label, where the hem sits on the body, flare, name keywords, garment-photo shape |
+| `storefront_collections` | The storefront's collection pages (`/men`, `/sale`, ...): which products, which filters, position in the main menu |
+| `product_styles` | The "Style" choices on the product form |
+
+The backend re-reads them every minute (`willow.catalog.refresh-seconds`), so a change shows up in the
+seller panel, the storefront and try-on without a restart or deploy. Icons are names (`top`, `dress`,
+`bottom`, `shoe`, `bag`, `accessory`, `all`, `men`, `women`) of drawings the frontends ship.
 
 ## Structure
 
@@ -60,6 +84,7 @@ src/main/resources/
 | Shopper: orders | `POST /api/orders` (checkout, Cash on Delivery only; body `{ checkoutRef, addressId, items }`; returns one order per store; resending the same `checkoutRef` returns the same orders), `GET /api/orders?page=&size=`, `GET /api/orders/{orderNumber}`, `POST /api/orders/{orderNumber}/cancel` (`{ reason }`, until the order is packed) |
 | Shopper: reviews | `GET /api/account/reviews` (mine), `GET .../pending` (delivered, not yet reviewed), `GET .../product/{productId}` (`{ canReview, review }`), `PUT .../product/{productId}` (`{ rating, title, comment }`; needs a delivered order for the product; replaces an earlier review), `DELETE .../product/{productId}` |
 | Shopper: profile | `PUT /api/account/profile` (`{ fullName, email, phone, currentPassword }`; the password is needed only to change the email), `PUT /api/account/password` (`{ currentPassword, newPassword }`; signs out other devices) |
+| Shopper: try-on | `GET /api/tryon/capabilities` (public; `{ available, productTypes }`, currently `["TOP"]`), `POST /api/account/tryon` (multipart `photo` + `productId`; answers 202), `GET /api/account/tryon/{id}` (poll every few seconds until `finished`; then `resultUrl` or `error`), `GET /api/account/tryon` (mine, newest first), `DELETE /api/account/tryon/{id}`. One try-on in progress per shopper; 503 when the AI service is down |
 | Shopper: addresses | `GET/POST /api/account/addresses`, `PUT/DELETE /api/account/addresses/{id}`, `PATCH .../{id}/default` |
 | Accounts | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout` (send `Authorization: Bearer <token>`) |
 | Seller: sign-in | `POST /api/seller/auth/register` (opens a new store), `POST /api/seller/auth/login`, `GET /api/seller/auth/me`, `POST /api/seller/auth/logout` |
@@ -85,3 +110,6 @@ Errors are returned as `{ "error": "...", "fields": { "name": "message" } }`.
 | `willow.storefront.urls` | Addresses of the Willow website; Curated Fit only accepts product links from these |
 | `willow.uploads.dir` | Folder where uploaded product photos are stored (default `uploads/`, not committed) |
 | `willow.timezone` | Time zone used to group analytics by day |
+| `willow.ai.base-url` | Where the `willow_ai` try-on service runs (env `WILLOW_AI_URL`, default `http://localhost:8000`) |
+| `willow.ai.connect-timeout`, `willow.ai.read-timeout` | Timeouts for calls to `willow_ai` |
+| `willow.ai.max-in-progress-per-customer` | Unfinished try-ons one shopper may have at once (default 1) |

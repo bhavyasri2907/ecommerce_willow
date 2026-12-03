@@ -1,5 +1,7 @@
 package com.willow.service;
 
+import com.willow.catalog.CatalogConfig;
+import com.willow.catalog.CatalogTaxonomy;
 import com.willow.dto.request.BulkProductRequest;
 import com.willow.dto.request.ProductRequest;
 import com.willow.dto.response.BulkResult;
@@ -34,9 +36,6 @@ import java.util.concurrent.ThreadLocalRandom;
 public class CatalogService {
 
     private static final Set<String> SORTABLE = Set.of("name", "price", "stock", "createdAt", "updatedAt", "sold");
-    private static final Map<ProductType, String> SKU_PREFIX = Map.of(
-            ProductType.TOP, "TP", ProductType.PANTS, "BT", ProductType.SHOES, "FW",
-            ProductType.BAG, "BG", ProductType.ACCESSORY, "AC");
 
     private final ProductRepository productRepository;
     private final OrderItemRepository orderItemRepository;
@@ -70,7 +69,7 @@ public class CatalogService {
      * @param sort  one of name, price, stock, createdAt, updatedAt, sold
      */
     @Transactional(readOnly = true)
-    public PageResponse<ProductDto> search(Long storeId, String query, ProductType type, ProductStatus status,
+    public PageResponse<ProductDto> search(Long storeId, String query, String type, ProductStatus status,
                                            String stock, int page, int size, String sort, Sort.Direction direction) {
         String sortField = SORTABLE.contains(sort) ? sort : "createdAt";
         Specification<Product> spec = inStore(storeId)
@@ -96,7 +95,7 @@ public class CatalogService {
 
     /** Status and stock counts, optionally scoped to one category; byType always covers the store's whole catalogue. */
     @Transactional(readOnly = true)
-    public CatalogSummaryDto summary(Long storeId, ProductType type) {
+    public CatalogSummaryDto summary(Long storeId, String type) {
         int threshold = storeService.lowStockThreshold(storeId);
         Specification<Product> store = inStore(storeId);
         Specification<Product> scope = store.and(ofType(type));
@@ -106,9 +105,9 @@ public class CatalogService {
         for (ProductStatus s : ProductStatus.values()) {
             byStatus.put(s.name(), productRepository.count(scope.and(hasStatus(s))));
         }
-        List<CatalogSummaryDto.CategoryCount> byType = Arrays.stream(ProductType.values())
-                .map(t -> new CatalogSummaryDto.CategoryCount(t.name(), t.getLabel(),
-                        productRepository.count(store.and(ofType(t)))))
+        List<CatalogSummaryDto.CategoryCount> byType = CatalogTaxonomy.config().groups().values().stream()
+                .map(g -> new CatalogSummaryDto.CategoryCount(g.code(), g.label(),
+                        productRepository.count(store.and(ofType(g.code())))))
                 .toList();
 
         long total = productRepository.count(scope);
@@ -129,7 +128,7 @@ public class CatalogService {
         apply(p, req);
         p.setStatus(req.status() == null ? ProductStatus.DRAFT : req.status());
         p.setStock(req.stock());
-        p.setSku(resolveSku(storeId, req.sku(), req.type(), null));
+        p.setSku(resolveSku(storeId, req.sku(), p.getType(), null));
         productRepository.saveAndFlush(p);
         if (p.getStock() > 0) {
             stockMovementRepository.save(new StockMovement(p, p.getStock(), StockMovementReason.INITIAL, "Opening stock"));
@@ -147,7 +146,7 @@ public class CatalogService {
                 .orElseThrow(() -> new NotFoundException("product", id));
         apply(p, req);
         if (req.status() != null) p.setStatus(req.status());
-        p.setSku(resolveSku(storeId, req.sku(), req.type(), p));
+        p.setSku(resolveSku(storeId, req.sku(), p.getType(), p));
 
         int delta = req.stock() - p.getStock();
         if (delta != 0) {
@@ -237,19 +236,63 @@ public class CatalogService {
 
     private static void apply(Product p, ProductRequest req) {
         p.setName(req.name().trim());
-        p.setType(req.type());
+        p.setGender(req.gender() == null ? ProductGender.UNISEX : req.gender());
+        applyCategory(p, req);
         p.setColor(blankToNull(req.color()));
         p.setHex(req.hex() == null || req.hex().isBlank() ? "#B4636F" : req.hex().toUpperCase());
         p.setStyle(blankToNull(req.style()));
         p.setPrice(req.price());
         p.setOriginalPrice(req.originalPrice() != null && req.originalPrice().signum() > 0 ? req.originalPrice() : null);
-        p.setGender(req.gender() == null ? ProductGender.UNISEX : req.gender());
         p.setBrand(blankToNull(req.brand()));
         p.setMaterial(blankToNull(req.material()));
         p.setImages(photosOf(req));
         p.setDescription(blankToNull(req.description()));
+        if (req.tryOnImageUrl() != null) p.setTryOnImageUrl(blankToNull(req.tryOnImageUrl()));
+        if (req.tryOnLength() != null) {
+            String length = blankToNull(req.tryOnLength());
+            if (length != null && CatalogTaxonomy.config().length(length).isEmpty()) {
+                throw new IllegalArgumentException("Choose a garment length from the list");
+            }
+            p.setTryOnLength(length == null ? null : length.toUpperCase());
+        }
         p.setSizes(req.sizes() == null || req.sizes().isEmpty() ? null
                 : String.join(",", req.sizes().stream().map(String::trim).distinct().toList()));
+    }
+
+    /**
+     * Category, subcategory and the coarse type they imply. The category must exist for the
+     * product's gender, and a subcategory is required when the category has any. Older clients
+     * that send only {@code type} get that type's default category.
+     */
+    private static void applyCategory(Product p, ProductRequest req) {
+        CatalogConfig config = CatalogTaxonomy.config();
+        String categoryKey = blankToNull(req.category());
+        if (categoryKey == null) {
+            String type = blankToNull(req.type());
+            if (type == null) throw new IllegalArgumentException("Choose a category");
+            CatalogConfig.Group group = config.group(type)
+                    .orElseThrow(() -> new IllegalArgumentException("\"" + type + "\" isn't a product group"));
+            p.setType(group.code());
+            p.setCategory(config.defaultCategoryFor(group.code(), p.getGender()).map(CatalogConfig.Category::key).orElse(null));
+            p.setSubcategory(null);
+            return;
+        }
+        String forWhom = p.getGender().getLabel().toLowerCase();
+        CatalogConfig.Category category = config.category(p.getGender(), categoryKey)
+                .orElseThrow(() -> new IllegalArgumentException("\"" + categoryKey + "\" isn't a category for " + forWhom));
+        String subKey = blankToNull(req.subcategory());
+        if (category.subcategories().isEmpty()) {
+            p.setType(category.group());
+            p.setCategory(category.key());
+            p.setSubcategory(null);
+            return;
+        }
+        if (subKey == null) throw new IllegalArgumentException("Choose a " + category.label() + " subcategory");
+        CatalogConfig.Subcategory sub = category.subcategory(subKey)
+                .orElseThrow(() -> new IllegalArgumentException("\"" + subKey + "\" isn't one of the " + category.label() + " subcategories"));
+        p.setType(sub.group());
+        p.setCategory(category.key());
+        p.setSubcategory(sub.key());
     }
 
     /** The request's photos in order, without blanks or repeats. Falls back to the single imageUrl. */
@@ -267,7 +310,7 @@ public class CatalogService {
      *
      * @param existing the product being edited, or null when creating
      */
-    private String resolveSku(Long storeId, String requested, ProductType type, Product existing) {
+    private String resolveSku(Long storeId, String requested, String type, Product existing) {
         if (requested != null && !requested.isBlank()) {
             String sku = requested.trim().toUpperCase();
             boolean taken = existing == null
@@ -277,9 +320,10 @@ public class CatalogService {
             return sku;
         }
         if (existing != null && existing.getSku() != null) return existing.getSku();
+        String prefix = CatalogTaxonomy.config().group(type).map(CatalogConfig.Group::skuPrefix).orElse("XX");
         String sku;
         do {
-            sku = "WL-" + SKU_PREFIX.get(type) + "-" + ThreadLocalRandom.current().nextInt(1000, 10000);
+            sku = "WL-" + prefix + "-" + ThreadLocalRandom.current().nextInt(1000, 10000);
         } while (productRepository.existsByStoreIdAndSkuIgnoreCase(storeId, sku));
         return sku;
     }
@@ -291,8 +335,9 @@ public class CatalogService {
     }
 
     /** Matches every product when {@code type} is null. */
-    private static Specification<Product> ofType(ProductType type) {
-        return (root, cq, cb) -> type == null ? cb.conjunction() : cb.equal(root.get("type"), type);
+    private static Specification<Product> ofType(String type) {
+        return (root, cq, cb) -> type == null || type.isBlank() ? cb.conjunction()
+                : cb.equal(root.get("type"), type.toUpperCase());
     }
 
     private static Specification<Product> hasStatus(ProductStatus status) {
@@ -308,7 +353,7 @@ public class CatalogService {
     }
 
     /** The dashboard's product list filters: free-text search, category, status and stock level. */
-    private static Specification<Product> matching(String query, ProductType type, ProductStatus status,
+    private static Specification<Product> matching(String query, String type, ProductStatus status,
                                                    String stock, int threshold) {
         Specification<Product> spec = ofType(type);
         if (query != null && !query.isBlank()) {

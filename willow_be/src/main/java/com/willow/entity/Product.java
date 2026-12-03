@@ -32,9 +32,17 @@ public class Product {
     @Column(length = 40)
     private String sku;
 
-    @Enumerated(EnumType.STRING)
+    /** Product group code (product_groups.code), e.g. TOP; set from the subcategory. */
     @Column(nullable = false, length = 20)
-    private ProductType type;
+    private String type;
+
+    /** Main category key (catalog_categories.key), e.g. DRESSES. */
+    @Column(length = 30)
+    private String category;
+
+    /** Subcategory key within the category, e.g. MAXI_DRESSES; null for categories without any. */
+    @Column(length = 40)
+    private String subcategory;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -71,6 +79,20 @@ public class Product {
     @OrderColumn(name = "position")
     @Column(name = "url", nullable = false, length = 500)
     private List<String> images = new ArrayList<>();
+
+    /**
+     * Optional photo used only for virtual try-on: the garment alone, front view, on a plain
+     * background. Not shown in the gallery. When empty, try-on uses the cover photo.
+     */
+    @Column(name = "try_on_image_url", length = 500)
+    private String tryOnImageUrl;
+
+    /**
+     * Where the garment's hem falls, for virtual try-on of tops and frocks:
+     * WAIST, HIP, THIGH, KNEE, CALF or ANKLE. Null = worked out from the name and photo.
+     */
+    @Column(name = "try_on_length", length = 10)
+    private String tryOnLength;
 
     /** Who the product is for; decides which storefront pages list it. */
     @Enumerated(EnumType.STRING)
@@ -116,8 +138,14 @@ public class Product {
     public String getSku() { return sku; }
     public void setSku(String sku) { this.sku = sku; }
 
-    public ProductType getType() { return type; }
-    public void setType(ProductType type) { this.type = type; }
+    public String getType() { return type; }
+    public void setType(String type) { this.type = type; }
+
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+
+    public String getSubcategory() { return subcategory; }
+    public void setSubcategory(String subcategory) { this.subcategory = subcategory; }
 
     public ProductStatus getStatus() { return status; }
     public void setStatus(ProductStatus status) { this.status = status; }
@@ -153,6 +181,12 @@ public class Product {
         images.addAll(urls);
         imageUrl = images.isEmpty() ? null : images.get(0);
     }
+
+    public String getTryOnImageUrl() { return tryOnImageUrl; }
+    public void setTryOnImageUrl(String tryOnImageUrl) { this.tryOnImageUrl = tryOnImageUrl; }
+
+    public String getTryOnLength() { return tryOnLength; }
+    public void setTryOnLength(String tryOnLength) { this.tryOnLength = tryOnLength; }
 
     public ProductGender getGender() { return gender; }
     public void setGender(ProductGender gender) { this.gender = gender; }

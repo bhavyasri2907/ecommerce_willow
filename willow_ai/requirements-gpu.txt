@@ -1,0 +1,23 @@
+# Engine: local  (in-process IDM-VTON on an NVIDIA GPU, >=16 GB VRAM recommended)
+#
+# Pinned to the versions IDM-VTON was released with (see its environment.yaml).
+# Use Python 3.10 on Linux (or WSL2) with CUDA 11.8:
+#
+#   pip install torch==2.0.1 torchvision==0.15.2 --index-url https://download.pytorch.org/whl/cu118
+#   pip install -r requirements.txt -r requirements-gpu.txt
+#
+accelerate==0.25.0
+transformers==4.36.2
+diffusers==0.25.0
+huggingface_hub==0.20.3
+einops==0.7.0
+scipy==1.11.1
+opencv-python
+onnxruntime==1.16.2
+fvcore
+cloudpickle
+omegaconf
+pycocotools
+basicsr
+av
+numpy<2

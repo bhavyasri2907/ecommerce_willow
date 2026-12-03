@@ -54,12 +54,12 @@ public class InventoryService {
      * @param filter "low", "out", "healthy" or null for all
      */
     @Transactional(readOnly = true)
-    public List<InventoryItemDto> list(Long storeId, String query, ProductType type, String filter) {
+    public List<InventoryItemDto> list(Long storeId, String query, String type, String filter) {
         Map<Long, ProductSales> recent = mapper.salesSince(Instant.now().minus(Duration.ofDays(VELOCITY_WINDOW_DAYS)));
         String q = query == null ? "" : query.trim().toLowerCase();
 
         return mapper.toDtos(productRepository.findByStoreIdAndStatusNot(storeId, ProductStatus.ARCHIVED)).stream()
-                .filter(p -> type == null || p.type().equals(type.name()))
+                .filter(p -> type == null || p.type().equalsIgnoreCase(type))
                 .filter(p -> q.isEmpty() || p.name().toLowerCase().contains(q)
                         || (p.sku() != null && p.sku().toLowerCase().contains(q)))
                 .filter(p -> matchesFilter(p, filter))
