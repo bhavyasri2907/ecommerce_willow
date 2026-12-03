@@ -31,6 +31,24 @@ Hibernate runs with `ddl-auto=validate`: it only checks the tables match the ent
   as version 16, then remove the setting.
 - **Neon:** keep `?sslmode=require` on `DB_URL`. Startup can take a while when Neon wakes from idle.
 
+## Deploying to Render (Docker)
+
+`willow_be/Dockerfile` builds the app with Maven and Java 21 and runs it on a Java 21 runtime. On Render:
+**New > Web Service** from the GitHub repo, **Language: Docker**, **Root Directory: `willow_be`**,
+**Health Check Path: `/api/catalog/config`**. Then set these environment variables (never commit them):
+
+| Variable | Value |
+|---|---|
+| `DB_URL` | `jdbc:postgresql://<neon-host>/<database>?sslmode=require` |
+| `DB_USERNAME`, `DB_PASSWORD` | Neon user and password |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | from the Cloudinary console |
+| `CORS_ALLOWED_ORIGINS` | the Vercel storefront and seller dashboard, comma separated, e.g. `https://willow.vercel.app,https://willow-seller.vercel.app` (patterns like `https://*.vercel.app` work too) |
+| `STOREFRONT_URLS` | the Vercel storefront address (for Curated Fit product links) |
+| `WILLOW_AI_URL` | the willow_ai address, once it is deployed (try-on stays hidden until then) |
+
+Render sets `PORT` itself; the app listens on it. Optional: `DB_POOL_SIZE` (default 5), `SHOW_SQL=true`,
+`JAVA_OPTS` (memory flags). Flyway brings the Neon schema up to date on every start.
+
 ## Marketplace model
 
 Willow is a marketplace. A seller signs up and gets their own **store**; products, stock, orders,

@@ -1,0 +1,13 @@
+# Keep the Docker build small, and keep secrets and local files out of the image.
+.env
+.env.*
+!.env.example
+target/
+uploads/
+.idea/
+*.iml
+.vscode/
+*.log
+.git/
+Dockerfile
+.dockerignore
