@@ -2,7 +2,6 @@ package com.willow.dto.response;
 
 import com.willow.entity.Product;
 import com.willow.entity.VirtualTryOn;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.time.Instant;
 
@@ -20,9 +19,8 @@ public record TryOnDto(
         Instant createdAt,
         Instant completedAt
 ) {
-    public static TryOnDto from(VirtualTryOn t) {
-        String resultUrl = t.getResultFile() == null ? null
-                : ServletUriComponentsBuilder.fromCurrentContextPath().path("/uploads/").path(t.getResultFile()).toUriString();
+    /** @param resultUrl signed URL of the generated image (null until it exists) */
+    public static TryOnDto from(VirtualTryOn t, String resultUrl) {
         return new TryOnDto(t.getId(), t.getStatus().name(), t.getStatus().isFinished(),
                 TryOnProductDto.from(t.getProduct()), resultUrl, t.getErrorMessage(),
                 t.getCreatedAt(), t.getCompletedAt());

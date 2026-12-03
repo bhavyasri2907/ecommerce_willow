@@ -13,7 +13,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.Map;
 
@@ -59,11 +58,13 @@ public class FitReviewController {
         return ResponseEntity.noContent().build();
     }
 
-    /** A shopper's photo, e.g. of their styled fit. Returns {@code {"url": ...}}. */
+    /**
+     * A shopper's photo of their styled fit, stored in Cloudinary. It is public by design: fit-review
+     * photos are shown on the product page. Returns {@code {"url": "https://res.cloudinary.com/..."}}.
+     */
     @PostMapping(value = "/api/account/uploads", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, String>> upload(@RequestParam("file") MultipartFile file) {
-        String name = uploads.saveImage(file);
-        String url = ServletUriComponentsBuilder.fromCurrentContextPath().path("/uploads/").path(name).toUriString();
+        String url = uploads.saveImage(file, UploadService.FIT_REVIEWS_FOLDER);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("url", url));
     }
 }

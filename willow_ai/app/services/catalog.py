@@ -110,7 +110,7 @@ class WillowCatalogClient:
         )
 
     def download_image(self, url: str) -> Image.Image:
-        # Product image URLs are absolute (http://localhost:8080/uploads/...),
+        # Product image URLs are absolute (https://res.cloudinary.com/...),
         # but accept relative ones too.
         full = url if url.startswith(("http://", "https://")) else urljoin(self.base_url, url.lstrip("/"))
         try:

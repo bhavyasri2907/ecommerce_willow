@@ -29,6 +29,7 @@ public class VirtualTryOn {
     private TryOnStatus status = TryOnStatus.QUEUED;
 
     /** Generated image in the uploads folder; null until the try-on succeeds. */
+    /** Cloudinary public ID of the generated image (a private asset), once it exists. */
     @Column(name = "result_file")
     private String resultFile;
 
