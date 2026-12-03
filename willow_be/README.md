@@ -14,9 +14,22 @@ mvn spring-boot:run
 
 Or run `com.willow.WillowApplication` from your IDE. The API starts on http://localhost:8080.
 
-Data lives in the PostgreSQL database named in `application.properties` (`willow_local` by default).
-Create the tables by running the scripts in `src/main/resources/db/` in order (`01_...` to `16_...`);
-Hibernate only checks that the tables match the entities.
+Data lives in the PostgreSQL database set by `DB_URL` (`willow_local` locally by default; Neon in the cloud).
+
+### Database schema (Flyway)
+
+You never run SQL by hand. On startup **Flyway** applies the migrations in
+`src/main/resources/db/migration` (`V1__storefront.sql` ... `V16__fit_reviews.sql`) that the database
+hasn't had yet, and records them in `flyway_schema_history`. A new, empty database (e.g. a fresh Neon
+project) gets every table, sequence, constraint and the starting catalogue configuration on first start.
+Hibernate runs with `ddl-auto=validate`: it only checks the tables match the entities and never changes them.
+
+- **Change the schema:** add the next file, e.g. `V17__wishlist_notes.sql`. Never edit a migration that has
+  already run anywhere (Flyway refuses to start if one changes).
+- **An older database built by hand** from the previous `db/*.sql` scripts (all 16 applied) has no
+  `flyway_schema_history`: start the backend once with `FLYWAY_BASELINE_ON_MIGRATE=true` so Flyway marks it
+  as version 16, then remove the setting.
+- **Neon:** keep `?sslmode=require` on `DB_URL`. Startup can take a while when Neon wakes from idle.
 
 ## Marketplace model
 
@@ -39,7 +52,7 @@ rest of the API is unaffected. See `../willow_ai/README.md` to run it.
 ## Catalogue configuration (database-driven)
 
 Nothing about the catalogue is hard-coded in the apps. These tables hold it (created and seeded by
-`db/13_catalog_config.sql` and `db/14_product_styles.sql`) and `GET /api/catalog/config` serves them:
+`db/migration/V13__catalog_config.sql` and `V14__product_styles.sql`) and `GET /api/catalog/config` serves them:
 
 | Table | What it controls |
 |---|---|

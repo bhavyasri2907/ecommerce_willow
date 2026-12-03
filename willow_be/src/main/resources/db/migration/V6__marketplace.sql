@@ -4,12 +4,10 @@
 --
 -- Changes: store_profile becomes stores (one row per store); seller_settings,
 --          sellers, products and orders each belong to a store.
--- Run after 05_product_catalog.sql.
 --
 -- Anything that existed before this script belongs to the original store.
 -- ============================================================================
 
-BEGIN;
 
 -- ---------------------------------------------------------------------------
 -- stores: one row per seller's store (was the single-row store_profile).
@@ -67,4 +65,3 @@ ALTER TABLE orders ALTER COLUMN store_id SET NOT NULL;
 ALTER TABLE orders ADD CONSTRAINT fk_orders_store FOREIGN KEY (store_id) REFERENCES stores (id);
 CREATE INDEX idx_orders_store ON orders (store_id);
 
-COMMIT;

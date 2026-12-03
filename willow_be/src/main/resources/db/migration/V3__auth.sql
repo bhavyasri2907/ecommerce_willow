@@ -3,10 +3,9 @@
 -- Database: willow_local (PostgreSQL)
 --
 -- Tables: customer_sessions
--- Run after 01_storefront.sql. Accounts themselves live in the customers table.
+-- Accounts themselves live in the customers table.
 -- ============================================================================
 
-BEGIN;
 
 -- ---------------------------------------------------------------------------
 -- customer_sessions: one row per signed-in browser. The browser holds a random
@@ -25,4 +24,3 @@ CREATE TABLE customer_sessions (
 
 CREATE INDEX idx_customer_sessions_customer ON customer_sessions (customer_id);
 
-COMMIT;

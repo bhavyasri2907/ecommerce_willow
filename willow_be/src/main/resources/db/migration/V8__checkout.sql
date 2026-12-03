@@ -5,14 +5,12 @@
 -- Changes: orders (full delivery address, payment status, checkout reference),
 --          order number sequence
 -- Tables:  order_status_history
--- Run after 07_curated_fit.sql.
 --
 -- Checkout now requires a signed-in shopper and a saved address (addresses
 -- table from 01_storefront.sql). Orders are linked to the customer through
 -- orders.customer_id so they show up under My Orders.
 -- ============================================================================
 
-BEGIN;
 
 -- ---------------------------------------------------------------------------
 -- orders: the rest of the delivery address, copied from the shopper's saved
@@ -77,4 +75,3 @@ CREATE INDEX idx_order_status_history_order ON order_status_history (order_id, c
 INSERT INTO order_status_history (order_id, status, actor, created_at)
 SELECT id, status, 'SYSTEM', created_at FROM orders;
 
-COMMIT;

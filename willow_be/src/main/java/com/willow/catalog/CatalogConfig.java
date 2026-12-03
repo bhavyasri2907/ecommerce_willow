@@ -9,7 +9,7 @@ import java.util.Optional;
 
 /**
  * One consistent snapshot of the catalogue configuration stored in the database
- * (see db/13_catalog_config.sql). Immutable; {@link CatalogConfigService} swaps in a new one
+ * (see db/migration/V13__catalog_config.sql). Immutable; {@link CatalogConfigService} swaps in a new one
  * when the tables change.
  */
 public record CatalogConfig(

@@ -4,7 +4,6 @@
 --
 -- New columns: products.category, products.subcategory
 -- Changed: products.type also allows DRESS
--- Run after 11_tryon_photo.sql.
 --
 -- The category tree (per gender) lives in the backend (CatalogTaxonomy.java) and
 -- is served at GET /api/catalog/categories. `type` stays as the coarse group used
@@ -12,7 +11,6 @@
 -- Existing products get their type's default category; sellers can refine it.
 -- ============================================================================
 
-BEGIN;
 
 ALTER TABLE products DROP CONSTRAINT IF EXISTS ck_products_type;
 ALTER TABLE products ADD CONSTRAINT ck_products_type
@@ -33,4 +31,3 @@ WHERE category IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_products_category ON products (category, subcategory);
 
-COMMIT;

@@ -3,7 +3,6 @@
 -- Database: willow_local (PostgreSQL)
 --
 -- New table: virtual_tryons
--- Run after 09_reviews.sql.
 --
 -- A shopper uploads a photo of themselves and picks a product; the willow_ai
 -- service (IDM-VTON) generates an image of them wearing it. Each row tracks one
@@ -12,7 +11,6 @@
 -- history until they delete it.
 -- ============================================================================
 
-BEGIN;
 
 CREATE TABLE virtual_tryons (
     id            BIGSERIAL    PRIMARY KEY,
@@ -32,4 +30,3 @@ CREATE TABLE virtual_tryons (
 -- My try-ons, newest first.
 CREATE INDEX idx_virtual_tryons_customer ON virtual_tryons (customer_id, created_at DESC);
 
-COMMIT;

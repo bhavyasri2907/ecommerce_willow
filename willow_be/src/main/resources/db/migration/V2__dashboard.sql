@@ -3,11 +3,10 @@
 -- Database: willow_local (PostgreSQL)
 --
 -- Tables: store_profile, seller_settings, stock_movements, recommendations
--- Run after 01_storefront.sql. The dashboard also reads and writes the
+-- The dashboard also reads and writes the
 -- storefront's products, orders and order_items tables.
 -- ============================================================================
 
-BEGIN;
 
 -- ---------------------------------------------------------------------------
 -- store_profile: the seller's public identity (Store Profile page).
@@ -94,4 +93,3 @@ CREATE TABLE recommendations (
 
 CREATE INDEX idx_recommendations_pants ON recommendations (pants_id);
 
-COMMIT;

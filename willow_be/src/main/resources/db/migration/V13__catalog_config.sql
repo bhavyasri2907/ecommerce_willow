@@ -6,7 +6,6 @@
 --             catalog_subcategories, storefront_collections
 -- Changed:    products.type and products.try_on_length now reference those tables
 --             instead of fixed CHECK lists.
--- Run after 12_categories.sql.
 --
 -- Everything the apps used to hard-code about the catalogue lives here: groups (SKU
 -- prefix, size presets, icon), garment lengths (try-on geometry and keywords), the
@@ -19,7 +18,6 @@
 -- The rows below are the starting configuration; edit them freely.
 -- ============================================================================
 
-BEGIN;
 
 -- Coarse product groups: SKU prefix, stock, analytics, the seller panel's sidebar.
 CREATE TABLE product_groups (
@@ -272,4 +270,3 @@ ALTER TABLE products DROP CONSTRAINT IF EXISTS products_try_on_length_check;
 ALTER TABLE products ADD CONSTRAINT fk_products_try_on_length
     FOREIGN KEY (try_on_length) REFERENCES garment_lengths (code);
 
-COMMIT;

@@ -7,7 +7,6 @@
 -- Run this file first, then 02_dashboard.sql.
 -- ============================================================================
 
-BEGIN;
 
 -- ---------------------------------------------------------------------------
 -- customers: a shopper's account (My Account)
@@ -187,4 +186,3 @@ CREATE TABLE reviews (
 
 CREATE INDEX idx_reviews_customer ON reviews (customer_id);
 
-COMMIT;

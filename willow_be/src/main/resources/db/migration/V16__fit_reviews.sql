@@ -3,7 +3,6 @@
 -- Database: willow_local (PostgreSQL)
 --
 -- New table: fit_reviews
--- Run after 15_bottoms_tryon.sql.
 --
 -- A Curated Fit is a product plus the pieces its seller suggests wearing with it.
 -- Shoppers who have received every piece of a fit can review the whole look
@@ -12,7 +11,6 @@
 -- One review per shopper per fit; they can edit or delete it.
 -- ============================================================================
 
-BEGIN;
 
 CREATE TABLE fit_reviews (
     id           BIGSERIAL     PRIMARY KEY,
@@ -31,4 +29,3 @@ CREATE TABLE fit_reviews (
 
 CREATE INDEX idx_fit_reviews_product ON fit_reviews (product_id, created_at DESC);
 
-COMMIT;

@@ -4,7 +4,6 @@
 --
 -- Changed: catalog_subcategories (new column lower_shape; LOWER subcategories may
 --          have a hem length), product_groups (default length and shape).
--- Run after 14_product_styles.sql.
 --
 -- Bottoms are tried on with a mask drawn from body keypoints, from the waistband
 -- down to the hem. A subcategory says where the hem falls (length_code, from
@@ -13,7 +12,6 @@
 -- defaults.
 -- ============================================================================
 
-BEGIN;
 
 -- LOWER subcategories may now carry a hem length too.
 ALTER TABLE catalog_subcategories DROP CONSTRAINT IF EXISTS catalog_subcategories_check;
@@ -44,4 +42,3 @@ UPDATE catalog_subcategories s SET lower_shape = 'SKIRT',
 
 UPDATE product_groups SET default_length = 'ANKLE', default_lower_shape = 'LEGS' WHERE code = 'PANTS';
 
-COMMIT;

@@ -1,0 +1,42 @@
+# ============================================================================
+# willow_be (Spring Boot backend): files that must never be committed
+# ============================================================================
+
+# ---- Secrets: database password, Neon connection, API keys -----------------
+.env
+.env.*
+!.env.example
+
+# ---- Build output (Maven) ---------------------------------------------------
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# ---- Uploaded photos (shoppers' and sellers' files, try-on results) --------
+# Created by the backend at runtime; on a server they belong in permanent storage.
+uploads/
+
+# ---- Logs -------------------------------------------------------------------
+*.log
+logs/
+
+# ---- IDEs ---------------------------------------------------------------------
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+# VS Code
+.vscode/
+# Eclipse / Spring Tools
+.classpath
+.project
+.settings/
+.factorypath
+bin/
+.apt_generated/
+.sts4-cache/
+
+# ---- OS files -----------------------------------------------------------------
+.DS_Store
+Thumbs.db

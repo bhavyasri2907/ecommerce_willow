@@ -3,11 +3,10 @@
 -- Database: willow_local (PostgreSQL)
 --
 -- Tables: sellers, seller_sessions
--- Run after 02_dashboard.sql. The store itself stays in store_profile; signing
+-- The store itself stays in store_profile; signing
 -- up as the seller fills in its name and owner details.
 -- ============================================================================
 
-BEGIN;
 
 -- ---------------------------------------------------------------------------
 -- sellers: who may sign in to the seller dashboard. Willow is a single store,
@@ -43,4 +42,3 @@ CREATE TABLE seller_sessions (
 
 CREATE INDEX idx_seller_sessions_seller ON seller_sessions (seller_id);
 
-COMMIT;

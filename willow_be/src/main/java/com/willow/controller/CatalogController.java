@@ -17,7 +17,7 @@ import java.util.Map;
 /**
  * Public: the catalogue configuration every app builds itself from: product groups (size presets,
  * icons), garment lengths (try-on), genders, the category tree per gender, and the storefront's
- * collection pages and menu. All of it comes from the database (db/13_catalog_config.sql).
+ * collection pages and menu. All of it comes from the database (db/migration/V13__catalog_config.sql).
  */
 @RestController
 @RequestMapping("/api/catalog")

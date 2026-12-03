@@ -4,10 +4,8 @@
 --
 -- Changes: products (who it is for, brand, material)
 -- Tables:  product_images
--- Run after 01_storefront.sql.
 -- ============================================================================
 
-BEGIN;
 
 -- ---------------------------------------------------------------------------
 -- products: who the product is for (drives the storefront's Men / Women pages),
@@ -39,4 +37,3 @@ CREATE TABLE product_images (
 INSERT INTO product_images (product_id, position, url)
 SELECT id, 0, image_url FROM products WHERE image_url IS NOT NULL;
 
-COMMIT;
